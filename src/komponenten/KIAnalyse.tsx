@@ -6,7 +6,7 @@ interface KIAnalyseProps {
   titel: string;
   beschreibung: string;
   knopfText: string;
-  /** Erzeugt die Nachrichten (System-Prompt + Daten) erst beim Klick */
+  /** Erzeugt die Nachrichten mit den Daten erst beim Klick (den System-Prompt setzt der Server) */
   erstelleNachrichten: () => Nachricht[];
 }
 

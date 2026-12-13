@@ -9,29 +9,8 @@ import type {
 } from '../typen/app';
 import { formatiereDatum } from './formatierung';
 
-/**
- * System-Prompt nach dem Schema aus Modul 05 (Abschnitt 5.2):
- * Persona, Aufgabe, Format und Einschränkungen.
- *
- * Wichtigste Regel: Die KI darf nur die mitgelieferten Daten verwenden.
- * So werden erfundene Fakten (Halluzinationen) möglichst vermieden.
- */
-export const SYSTEM_PROMPT_ANALYST = `
-Du bist ein sachlicher, gut verständlicher Fußball-Analyst für die 1. Bundesliga.
-
-AUFGABE:
-- Du interpretierst die Statistiken, die dir im Abschnitt DATEN übergeben werden.
-
-FORMAT:
-- Antworte auf Deutsch in 3 bis 4 kurzen Absätzen, insgesamt höchstens 220 Wörter.
-- Schreibe reinen Fließtext ohne Markdown (keine Sternchen, Rauten, Aufzählungszeichen oder Tabellen).
-
-EINSCHRÄNKUNGEN:
-- Verwende ausschließlich Fakten aus dem Abschnitt DATEN.
-- Erfinde keine Spieler, Verletzungen, Sperren, Transfers, Trainer oder Taktiken.
-- Reichen die Daten für eine Aussage nicht aus, sage das offen.
-- Gib keine Wett-Tipps, keine Quoten und keine Prozent-Wahrscheinlichkeiten an.
-`.trim();
+// Hinweis: Der System-Prompt (Persona, Aufgabe, Format, Einschränkungen) liegt seit ESA 3
+// auf dem Server in api/ki.ts. Hier werden nur die Daten-Nachrichten aufgebaut.
 
 const AUSGANG_TEXT: Record<SpielAusgang, string> = { S: 'Sieg', U: 'Remis', N: 'Niederlage' };
 
@@ -74,7 +53,6 @@ export function formanalyseNachrichten(d: FormanalyseDaten): Nachricht[] {
   ].join('\n');
 
   return [
-    { role: 'system', content: SYSTEM_PROMPT_ANALYST },
     {
       role: 'user',
       content: `DATEN:\n${daten}\n\nAUFGABE: Analysiere die aktuelle Form von ${d.teamName}. Gehe auf Stärken und Schwächen (Offensive, Defensive, Heim und Auswärts) und den Trend der letzten Spiele ein und schließe mit einem kurzen Fazit.`,
@@ -146,7 +124,6 @@ export function duellNachrichten(d: DuellDaten): Nachricht[] {
   ].join('\n');
 
   return [
-    { role: 'system', content: SYSTEM_PROMPT_ANALYST },
     {
       role: 'user',
       content: `DATEN:\n${daten}\n\nAUFGABE: Schreibe eine neutrale Vorschau auf das Duell ${d.team1.name} gegen ${d.team2.name}. Vergleiche aktuelle Form und Tabellensituation und ordne die direkten Duelle ein. ${SCHWERPUNKT_AUFTRAG[d.schwerpunkt]} Schließe mit einer kurzen Einschätzung, worauf es in dieser Partie ankommen dürfte – ohne Ergebnistipp.`,

@@ -50,7 +50,10 @@ export function useFetch<T>(url: string | null): UseFetchErgebnis<T> {
         setAntwort({
           schluessel: anfrageSchluessel,
           daten: null,
-          fehler: fehler instanceof Error ? fehler.message : 'Unbekannter Fehler',
+          fehler:
+            fehler instanceof Error
+              ? fehler.message
+              : 'Die Daten konnten nicht geladen werden. Bitte erneut versuchen.',
         });
       });
 

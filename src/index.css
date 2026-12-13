@@ -160,6 +160,9 @@ textarea:focus-visible {
   max-width: var(--inhalt-breite);
   margin: 0 auto;
   padding: 1.5rem var(--abstand) 2.5rem;
+  /* Platz reservieren: Die Fußzeile springt nicht nach unten, sobald die Daten
+     geladen sind (weniger Layout-Verschiebung, besserer Lighthouse-Wert "CLS") */
+  min-height: 100vh;
 }
 
 .inhalt:focus {
@@ -372,6 +375,23 @@ textarea:focus-visible {
 .team-name-lang,
 .spalte-optional {
   display: none;
+}
+
+/* Sehr schmale Displays (bis 399px): engere Zellen, Spalte "Sp." ausblenden,
+   damit Tordifferenz und Punkte ohne seitliches Scrollen sichtbar bleiben */
+@media (max-width: 399px) {
+  .tabelle th,
+  .tabelle td {
+    padding: 0.5rem 0.3rem;
+  }
+
+  .team-link {
+    gap: 0.4rem;
+  }
+
+  .spalte-spiele {
+    display: none;
+  }
 }
 
 /* Tabellenzonen (zusätzlich als Text für Screenreader vorhanden) */

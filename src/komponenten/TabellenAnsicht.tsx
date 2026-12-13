@@ -27,7 +27,7 @@ function TabellenAnsicht({ eintraege, titel }: TabellenAnsichtProps): React.JSX.
               <abbr title="Platz">Pl.</abbr>
             </th>
             <th scope="col">Verein</th>
-            <th scope="col">
+            <th scope="col" className="spalte-spiele">
               <abbr title="Spiele">Sp.</abbr>
             </th>
             <th scope="col" className="spalte-optional">
@@ -67,7 +67,7 @@ function TabellenAnsicht({ eintraege, titel }: TabellenAnsichtProps): React.JSX.
                     <span className="team-name-kurz">{eintrag.shortName}</span>
                   </Link>
                 </td>
-                <td>{eintrag.matches}</td>
+                <td className="spalte-spiele">{eintrag.matches}</td>
                 <td className="spalte-optional">{eintrag.won}</td>
                 <td className="spalte-optional">{eintrag.draw}</td>
                 <td className="spalte-optional">{eintrag.lost}</td>

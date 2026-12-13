@@ -42,10 +42,21 @@ export async function fetchJSON<T>(
   }
 
   if (!antwort.ok) {
-    throw new Error(`Die Fußball-Datenbank meldet einen Fehler (HTTP ${antwort.status}).`);
+    // Verständliche Meldung statt rohem Fehlertext der API
+    throw new Error(
+      antwort.status === 404
+        ? 'Diese Daten gibt es in der Fußball-Datenbank nicht.'
+        : 'Die Fußball-Datenbank ist gerade nicht erreichbar. Bitte in ein paar Minuten erneut versuchen.',
+    );
   }
 
-  const daten = (await antwort.json()) as T;
+  let daten: T;
+  try {
+    daten = (await antwort.json()) as T;
+  } catch (fehler) {
+    if (signal?.aborted) throw fehler;
+    throw new Error('Die Daten der Fußball-Datenbank konnten nicht gelesen werden. Bitte erneut versuchen.');
+  }
   cache.set(url, { zeitpunkt: Date.now(), daten });
   return daten;
 }

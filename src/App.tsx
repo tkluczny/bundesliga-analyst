@@ -1,11 +1,20 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './komponenten/Layout';
-import AktuellerSpieltag from './seiten/AktuellerSpieltag';
-import Duell from './seiten/Duell';
-import NichtGefunden from './seiten/NichtGefunden';
-import Spieltag from './seiten/Spieltag';
 import Tabelle from './seiten/Tabelle';
-import TeamDetail from './seiten/TeamDetail';
+import { ladeSeite } from './utils/ladeSeite';
+
+/**
+ * Code Splitting (Modul 07): Die Startseite (Tabelle) wird sofort geladen, weil sie
+ * beim ersten Aufruf sichtbar ist. Alle anderen Seiten werden mit React.lazy() erst
+ * nachgeladen, wenn man sie öffnet – so ist das erste JavaScript-Paket kleiner.
+ * Die Ladeanzeige währenddessen kommt aus der Suspense-Grenze im Layout;
+ * ladeSeite() ergänzt React.lazy() um einen Hinweis, falls das Nachladen scheitert.
+ */
+const AktuellerSpieltag = ladeSeite(() => import('./seiten/AktuellerSpieltag'));
+const Spieltag = ladeSeite(() => import('./seiten/Spieltag'));
+const TeamDetail = ladeSeite(() => import('./seiten/TeamDetail'));
+const Duell = ladeSeite(() => import('./seiten/Duell'));
+const NichtGefunden = ladeSeite(() => import('./seiten/NichtGefunden'));
 
 // Routen der Anwendung – alle Seiten teilen sich das Layout
 function App(): React.JSX.Element {

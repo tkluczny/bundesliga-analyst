@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Link, Outlet } from 'react-router-dom';
+import LadeAnzeige from './LadeAnzeige';
 import Navigation from './Navigation';
 
 // Gemeinsamer Rahmen aller Seiten: Kopfzeile, Inhalt (Outlet) und Fußzeile
@@ -19,7 +21,11 @@ function Layout(): React.JSX.Element {
       </header>
 
       <main id="inhalt" className="inhalt" tabIndex={-1}>
-        <Outlet />
+        {/* Suspense: Ladeanzeige, solange eine per React.lazy() geladene Seite noch fehlt.
+            Kopf- und Fußzeile bleiben dabei sichtbar. */}
+        <Suspense fallback={<LadeAnzeige text="Seite wird geladen …" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="fusszeile">
@@ -30,7 +36,7 @@ function Layout(): React.JSX.Element {
           </a>{' '}
           (Open Database License) · KI-Analysen: Google Gemini
         </p>
-        <p>Einsendeaufgabe 2 · Front-End Development (SED502) · Thomas Kluczny</p>
+        <p>Abschlussprojekt · Front-End Development (SED502) · Thomas Kluczny</p>
       </footer>
     </>
   );

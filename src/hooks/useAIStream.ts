@@ -47,7 +47,11 @@ export function useAIStream(): UseAIStreamErgebnis {
       if (controller.signal.aborted) {
         setWurdeAbgebrochen(true);
       } else {
-        setFehler(err instanceof Error ? err.message : 'Unbekannter Fehler bei der KI-Anfrage.');
+        setFehler(
+          err instanceof Error
+            ? err.message
+            : 'Die KI-Analyse konnte gerade nicht erstellt werden. Bitte erneut versuchen.',
+        );
       }
     } finally {
       // Nur aufräumen, wenn inzwischen keine neuere Anfrage gestartet wurde

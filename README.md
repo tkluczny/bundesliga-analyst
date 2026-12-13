@@ -5,7 +5,19 @@ und mit einer **KI** einordnet: Tabelle, Spieltage und Teamstatistiken kommen li
 OpenLigaDB, eine LLM-API schreibt daraus Formanalysen und Duell-Vorschauen – ausschließlich auf
 Basis dieser echten Daten.
 
-Einsendeaufgabe 2 · Front-End Development (SED502) · Ferdinand Porsche FernFH
+**🔗 Live-Version: <LIVE_URL>**
+
+Abschlussprojekt (ESA 2 + ESA 3) · Front-End Development (SED502) · Ferdinand Porsche FernFH
+
+## Screenshots
+
+| Desktop | Mobil |
+|---|---|
+| ![Teamseite mit KI-Formanalyse auf dem Desktop](docs/screenshots/desktop.png) | ![Tabelle auf dem Smartphone](docs/screenshots/mobil.png) |
+
+### Lighthouse (deployte Version)
+
+![Lighthouse-Ergebnis mit Performance- und Accessibility-Score](docs/screenshots/lighthouse.png)
 
 ## Wofür und für wen?
 
@@ -31,6 +43,7 @@ zusammen.
 - **OpenLigaDB** (<https://www.openligadb.de>) – freie REST-API für Fußballdaten, ohne API-Key;
   Daten unter der Open Database License (ODbL)
 - **Google Gemini API** (`streamGenerateContent`) mit **Streaming** für die KI-Texte
+- **Vercel** für das Hosting und eine **serverlose Funktion** (`api/ki.ts`), die den API-Key schützt
 - Eigenes CSS (Mobile First, CSS-Variablen, Grid und Flexbox), keine UI-Bibliothek
 
 ## Installation und Start
@@ -42,12 +55,14 @@ Voraussetzung: Node.js (LTS) und ein kostenloser Gemini-API-Key aus
 npm install
 ```
 
-Danach die Datei `.env.example` kopieren, die Kopie `.env` nennen und den eigenen Key eintragen:
+Danach die Datei `.env.example` kopieren, die Kopie `.env` nennen und den eigenen Key eintragen
+(bewusst **ohne** `VITE_`-Präfix, damit der Key nicht ins Browser-Bundle gelangt):
 
 ```
-VITE_GEMINI_API_KEY=...
-VITE_GEMINI_MODEL=gemini-flash-latest
+GEMINI_API_KEY=...
 ```
+
+Optional lässt sich mit `GEMINI_MODEL` ein anderes Modell wählen (Standard: `gemini-flash-lite-latest`).
 
 ```bash
 npm run dev      # Entwicklungsserver unter http://localhost:5173
@@ -55,20 +70,37 @@ npm run build    # Typprüfung (tsc) und Produktions-Build
 npm run lint     # Statische Code-Analyse (oxlint)
 ```
 
-Ohne Key funktionieren Tabelle, Spieltage und Statistiken trotzdem; die KI-Bereiche zeigen dann
-einen verständlichen Hinweis.
+`npm run dev` stellt über ein kleines Vite-Plugin auch die KI-Funktion unter `/api/ki` bereit –
+lokal ist also kein zusätzliches Werkzeug nötig. Ohne Key funktionieren Tabelle, Spieltage und
+Statistiken trotzdem; die KI-Bereiche zeigen dann einen verständlichen Hinweis.
+
+## Deployment (Vercel)
+
+1. Repository in Vercel importieren (*Add New → Project*), Framework-Vorgabe **Vite** übernehmen.
+2. Unter *Settings → Environment Variables* `GEMINI_API_KEY` (und optional `GEMINI_MODEL`)
+   eintragen – der Key liegt damit nur auf dem Server, nie im Repository oder im Browser.
+3. Jeder `git push` auf `main` löst automatisch ein neues Deployment aus.
+
+`vercel.json` löst das **SPA-Routing-Problem**: Alle Adressen außer `/api/…` werden auf
+`index.html` umgeleitet, damit z. B. ein direkter Aufruf oder Neuladen von `/team/40` nicht mit
+404 endet. Zusätzlich werden die Dateien unter `/assets` ein Jahr lang im Browser zwischengespeichert
+(ihre Namen enthalten einen Hash und ändern sich bei jeder neuen Version).
 
 ## Projektstruktur
 
 ```
+api/
+└── ki.ts          Serverlose Funktion: hält den API-Key, setzt den System-Prompt, ruft Gemini auf
 src/
 ├── komponenten/   Wiederverwendbare UI-Bausteine (Layout, Tabelle, Spielkarte, KI-Bereich, Formular …)
-├── seiten/        Eine Komponente pro Route (Tabelle, Spieltag, TeamDetail, Duell …)
+├── seiten/        Eine Komponente pro Route (Tabelle, Spieltag, TeamDetail, Duell …), per React.lazy() geladen
 ├── hooks/         Custom Hooks: useFetch, useAIStream, useSeitentitel
 ├── typen/         TypeScript-Interfaces für API-Daten, App-Daten und KI-Nachrichten
 ├── utils/         API-Zugriff, Streaming, Statistik-Berechnung, Prompts, Formatierung
-├── App.tsx        Routen
+├── App.tsx        Routen mit Code Splitting
 └── main.tsx       Einstiegspunkt mit BrowserRouter
+vercel.json        SPA-Routing und Caching auf Vercel
+vite.config.ts     Vite-Konfiguration inkl. lokaler Bereitstellung der KI-Funktion
 ```
 
 ## Technische Entscheidungen
@@ -77,7 +109,8 @@ src/
 erlaubt Aufrufe direkt aus dem Browser. Weil das Projekt ehrenamtlich betrieben wird, speichert
 `fetchJSON` Antworten zwei Minuten zwischen; „Erneut versuchen“ holt bewusst frische Daten.
 
-**Drei Zustände über einen Custom Hook.** `useFetch<T>(url)` liefert `daten`, `isLaden`,
+**Drei Zustände über einen Custom Hook.** `useFetch<T>(url)` wird in fünf Seiten verwendet
+(Tabelle, Spieltag, aktueller Spieltag, Team, Duell) und liefert `daten`, `isLaden`,
 `fehler` und `neuLaden`. Mit `url = null` wird bewusst noch nichts geladen (z. B. bevor das
 Duell-Formular abgeschickt ist). Laufende Anfragen werden beim Seitenwechsel per
 `AbortController` abgebrochen (Cleanup im `useEffect`). Die Antwort wird zusammen mit ihrer URL
@@ -92,30 +125,53 @@ berechneten Kennzahlen als strukturierten Datenblock. Der System-Prompt (Persona
 Format, Einschränkungen) verbietet, Fakten zu erfinden, und schließt Wett-Tipps aus. Dadurch sind
 die Texte überprüfbar: Jede Aussage muss sich auf die angezeigten Zahlen stützen.
 
-**Streaming robust umgesetzt.** `utils/aiStream.ts` liest die Server-Sent Events mit einem
-Zeilenpuffer, weil ein Datenpaket mitten in einer Zeile enden kann (sonst gehen Wörter verloren).
-`useAIStream` kapselt Zustand, Abbruch und Fehler; die Tokens werden mit der funktionalen
-Update-Form `setText(alt => alt + token)` angehängt. Fehler der API (ungültiger Key, Guthaben
-aufgebraucht, Modell nicht verfügbar, Rate Limit) werden in verständliche deutsche Meldungen
-übersetzt.
+**API-Key hinter einer serverlosen Funktion (ESA 3).** In ESA 2 rief der Browser Gemini direkt
+auf; der Key stand als `VITE_`-Variable im JavaScript-Bundle und wäre auf einer öffentlichen Seite
+für jeden auslesbar gewesen. Jetzt schickt der Browser nur noch die Daten an die eigene Route
+`/api/ki`. Die Funktion `api/ki.ts` liest `GEMINI_API_KEY` aus den Umgebungsvariablen, setzt den
+System-Prompt selbst (der Browser kann ihn weder sehen noch ändern), begrenzt Anzahl und Länge
+der Nachrichten und gibt nur den reinen Antworttext als Stream zurück. So lässt sich die Route
+nicht als kostenloser Allzweck-Chatbot missbrauchen. Lokal stellt ein Vite-Plugin dieselbe
+Funktion bereit, sodass Entwicklung und Produktion denselben Code nutzen.
+
+**Streaming robust umgesetzt.** Die Funktion liest die Server-Sent Events von Gemini mit einem
+Zeilenpuffer, weil ein Datenpaket mitten in einer Zeile enden kann (sonst gehen Wörter verloren),
+und filtert interne „Denk“-Teile des Modells heraus. Im Browser liest `utils/aiStream.ts` den
+Text-Stream; `useAIStream` kapselt Zustand, Abbruch und Fehler, die Tokens werden mit der
+funktionalen Update-Form `setText(alt => alt + token)` angehängt. Kommt 45 Sekunden lang kein
+Text (oder dauert die Antwort länger als 120 Sekunden), bricht die App mit einem verständlichen
+Hinweis ab, statt endlos zu laden.
+
+**Benutzerfreundliche Fehlermeldungen.** Weder die Fußball-API noch Gemini zeigen ihre rohen
+Fehlertexte in der Oberfläche. `fetchJSON` und die KI-Funktion übersetzen jeden Fehlerfall
+(keine Verbindung, Server nicht erreichbar, Daten nicht lesbar, KI überlastet, Kontingent
+erschöpft, Zeitlimit) in einen deutschen Satz mit Handlungsempfehlung; technische Details landen
+nur im Server-Log.
+
+**Code Splitting.** Die Startseite (Tabelle) wird sofort geladen, alle anderen Seiten
+(Spieltag, aktueller Spieltag, Team, Duell, 404) per `React.lazy()` erst beim Aufruf. Eine
+`Suspense`-Grenze im Layout zeigt währenddessen eine Ladeanzeige, Kopf- und Fußzeile bleiben
+stehen. Schlägt das Nachladen fehl (z. B. nach einem neuen Deployment), zeigt `ladeSeite()` einen
+Hinweis mit Neu-laden-Knopf statt einer weißen Seite.
 
 **KI-Anbieter austauschbar.** Die App arbeitet intern mit einem anbieterneutralen
-Nachrichtenformat (`system`/`user`/`assistant`). Nur `utils/aiStream.ts` kennt die Gemini-API und
-wandelt das Format um (System-Nachricht → `systemInstruction`, `assistant` → `model`). Ursprünglich
-war OpenAI geplant; der Wechsel zu Gemini betraf nur diese eine Datei und die `.env`. Als Modell ist
-der Google-Alias `gemini-flash-latest` voreingestellt, damit die App nicht ausfällt, wenn Google
-ältere Modellversionen abschaltet. Interne „Denk“-Teile des Modells werden nicht angezeigt.
+Nachrichtenformat (`user`/`assistant`). Nur `api/ki.ts` kennt die Gemini-API und wandelt das Format
+um. Ursprünglich war OpenAI geplant; der Wechsel zu Gemini betraf nur eine Datei. Als Modell ist
+ein Google-Alias voreingestellt (`gemini-flash-lite-latest`), damit die App nicht ausfällt, wenn
+Google ältere Modellversionen abschaltet.
 
 **Antwortzeit und Ausfallsicherheit der KI.** Beim Testen traten zwei Probleme auf: Das Modell
 „dachte“ standardmäßig so gründlich nach, dass selbst eine Ein-Wort-Antwort über 20 Sekunden
 brauchte, und zeitweise meldete Google für `gemini-flash-latest` „high demand“ (HTTP 503) – in der
-App hüpften die Ladepunkte dann scheinbar endlos. Gelöst wurde das in `utils/aiStream.ts`:
+App hüpften die Ladepunkte dann scheinbar endlos. Gelöst wurde das (heute in `api/ki.ts`):
 Die Anfrage setzt eine niedrige Denkstufe (`thinkingConfig.thinkingLevel: 'low'`), weil für das
 Zusammenfassen vorgegebener Zahlen kein tiefes Nachdenken nötig ist. Ist ein Modell überlastet,
 das Kontingent erschöpft oder das Modell nicht verfügbar (503, 429, 500, 404), probiert die App
-automatisch die Ausweichmodelle `gemini-flash-lite-latest` und `gemini-2.5-flash`. Kennt ein
-Modell die Denkstufe nicht, wird die Anfrage ohne sie wiederholt. Ergebnis im Test: Der erste
-Text der Formanalyse erscheint nach rund sechs Sekunden.
+automatisch Ausweichmodelle. Kennt ein Modell die Denkstufe nicht, wird die Anfrage ohne sie
+wiederholt. Eine erneute Messung in ESA 3 (Antwort-Header `X-KI-Modell` zeigt das verwendete
+Modell) ergab: `gemini-flash-latest` brauchte selbst für einen einzigen Satz rund 19 Sekunden,
+`gemini-flash-lite-latest` rund 4 Sekunden. Seitdem ist Flash-Lite das Standardmodell;
+`gemini-flash-latest` und `gemini-2.5-flash` dienen als Ausweichmodelle.
 
 **Barrierefreiheit von Beginn an.** Semantisches HTML, Skip-Link, `aria-label` an der
 Navigation, Tabellen mit `caption` und `scope`, Formular mit `label`, `aria-invalid` und
@@ -124,25 +180,35 @@ Fehlerzustände, `aria-live` für die KI-Antwort, sichtbarer Fokus und Rücksich
 `prefers-reduced-motion`. Informationen werden nie nur über Farbe vermittelt (z. B. Formkurve mit
 Buchstaben, Tabellenzonen mit Screenreader-Text).
 
-**Sicherheit des API-Keys.** Der Key liegt nur lokal in `.env`, die über `.gitignore`
-ausgeschlossen ist; im Repository liegt nur `.env.example`. Da Vite-Variablen im Browser-Bundle
-landen, ist diese Lösung nur für die lokale Entwicklung gedacht. Für das öffentliche Deployment
-(ESA 3) wird der KI-Aufruf hinter eine serverlose Funktion verlegt – dafür muss nur
-`utils/aiStream.ts` angepasst werden.
+**Responsive Design und Qualitätsprüfung (ESA 3).** Mobile First mit Breakpoint bei 768 px; unter
+400 px blendet die Tabelle die Spalte „Spiele“ aus und rückt enger zusammen, damit Tordifferenz und
+Punkte ohne seitliches Scrollen sichtbar bleiben. Geprüft wurde automatisiert (Playwright) bei
+320, 375, 768 und 1280 px auf allen Seiten: kein horizontaler Scrollbalken. Ein axe-Test
+(WCAG 2.2 A/AA inkl. Farbkontrast) fand keine Verstöße, alle interaktiven Elemente sind per
+Tab-Taste mit sichtbarem Fokus erreichbar. Für bessere Lighthouse-Werte reserviert der
+Inhaltsbereich seine Höhe (keine Layout-Verschiebung beim Laden), die Verbindung zur Fußball-API
+wird per `preconnect` vorbereitet, und Wappen werden mit fester Größe und `loading="lazy"`
+eingebunden.
+
+**Sicherheit des API-Keys.** Lokal liegt der Key in `.env` (über `.gitignore` ausgeschlossen),
+auf Vercel als Umgebungsvariable. Im Repository liegt nur `.env.example`, im Browser-Bundle gar
+nichts mehr. Die Route `/api/ki` nimmt nur POST-Anfragen mit begrenztem Umfang an.
 
 ## Aufgabenverteilung
 
-Einzelarbeit von Thomas Kluczny. Alle Teile –
-Konzept, Umsetzung, Test und Dokumentation – liegen in einer Hand.
+Einzelarbeit von Thomas Kluczny (ESA 2 und ESA 3). Alle Teile – Konzept, Umsetzung, Test,
+Deployment und Dokumentation – liegen in einer Hand.
 
 ## Dokumentation des KI-Einsatzes
 
 ### KI in der Anwendung
 
-- **Modell:** Google Gemini laut `VITE_GEMINI_MODEL` (Standard: Alias `gemini-flash-latest`;
-  bei Überlastung automatisch `gemini-flash-lite-latest` bzw. `gemini-2.5-flash`), Endpunkt
+- **Modell:** Google Gemini laut `GEMINI_MODEL` (Standard: Alias `gemini-flash-lite-latest`;
+  bei Überlastung automatisch `gemini-flash-latest` bzw. `gemini-2.5-flash`), Endpunkt
   `streamGenerateContent` mit Server-Sent Events, niedrige Denkstufe für kurze Antwortzeiten
 - **Zweck:** Formanalyse eines Teams und neutrale Duell-Vorschau
+- **Aufruf:** nur über die eigene serverlose Funktion `api/ki.ts`; der Browser sieht weder Key
+  noch System-Prompt
 - **Gesendete Daten:** ausschließlich öffentliche Fußballstatistiken aus der OpenLigaDB und der
   feste System-Prompt – keine personenbezogenen Daten der Nutzerinnen und Nutzer. (Im Gratis-Tarif
   darf Google Eingaben zur Verbesserung seiner Dienste nutzen; deshalb werden keine persönlichen
@@ -158,6 +224,7 @@ Konzept, Umsetzung, Test und Dokumentation – liegen in einer Hand.
 | Werkzeug | Wofür | Umgang mit dem Ergebnis |
 |---|---|---|
 | **Claude (Anthropic)** | Themenfindung und Konzept, Projektstruktur, Erstellung des Großteils des Quellcodes (Komponenten, Hooks, Streaming, Statistik, CSS), Prüfung der API-Struktur, Entwurf dieser README | Code Schritt für Schritt übernommen, lokal getestet und nachvollzogen; Konzeptentscheidungen (Thema, Liga, Funktionsumfang, KI-Anbieter) selbst getroffen |
+| **Claude (Anthropic), ESA 3** | Umbau auf die serverlose KI-Funktion, Code Splitting, Fehlerbehandlung mit Zeitlimit, Vercel-Konfiguration, automatisierte Prüfungen (Playwright, axe, Lighthouse), Entwurf der README-Ergänzungen | Entscheidungen zu Plattform (Vercel) und Schutz des Keys (serverlose Funktion statt Key im Browser) selbst getroffen; Deployment, Umgebungsvariablen und Lighthouse-Messung auf der Live-URL selbst durchgeführt |
 
 Konkrete Fälle, in denen Vorlagen nicht unverändert übernommen, sondern angepasst wurden:
 
@@ -190,11 +257,36 @@ Konkrete Fälle, in denen Vorlagen nicht unverändert übernommen, sondern angep
 - **Sicherheit:** Beim Erstellen von Screenshots wurde der API-Key einmal versehentlich sichtbar.
   Der Key wurde daraufhin in Google AI Studio gelöscht und durch einen neuen ersetzt.
 
+## Persönlicher Rückblick
+
+<!-- max. 200 Wörter – bitte selbst lesen und in eigenen Worten anpassen -->
+
+In diesem Semester bin ich von einer statischen HTML-Seite (ESA 1) zu einer live geschalteten
+React-Anwendung mit TypeScript, externer API und KI-Funktion gekommen. Am meisten gelernt habe ich
+über das Zusammenspiel der Teile: Komponenten und Props, Hooks mit sauberem Abhängigkeits-Array,
+die drei Ladezustände, Routing, Git mit Remote-Repository und zuletzt Deployment mit
+Umgebungsvariablen. Besonders aufschlussreich war, wie viel bei externen Diensten schiefgehen
+kann: Die KI wirkte anfangs „kaputt“, obwohl der eigene Code stimmte – Messen statt Raten hat das
+Problem gelöst. Auch beim API-Key habe ich gelernt, dass `.gitignore` allein nicht reicht: Ein
+Screenshot mit sichtbarem Key und die Frage, wo der Key im Browser landet, haben mir gezeigt,
+warum eine serverlose Funktion nötig ist.
+
+Beim nächsten Projekt würde ich die technischen Grundentscheidungen (KI-Anbieter, Hosting, Schutz
+des Keys) früher treffen, statt sie nachträglich umzubauen. Außerdem würde ich KI-generierten Code
+noch konsequenter Schritt für Schritt nachvollziehen und von Anfang an automatisierte Tests
+schreiben, damit ich Änderungen selbstständiger und sicherer umsetzen kann.
+
 ## Bekannte Grenzen
 
 - Die OpenLigaDB wird von Freiwilligen gepflegt; Ergebnisse können mit Verzögerung erscheinen.
 - Die direkten Duelle umfassen nur Bundesliga-Spiele, die in der OpenLigaDB erfasst sind.
 - KI-Texte können trotz Daten-Vorgabe ungenau sein und ersetzen keine eigene Recherche.
+  Das schnelle Flash-Lite-Modell hält Längenvorgaben nicht immer exakt ein und macht vereinzelt
+  kleine Tippfehler – dafür antwortet es in wenigen Sekunden statt in 20.
+- Die KI-Route hat keine Begrenzung pro Besucher (Rate Limit); bei sehr vielen Anfragen ist das
+  Gratis-Kontingent schneller erschöpft. Die App zeigt dann einen Hinweis.
+- Automatisierte Tests sind nicht Teil des Repositorys; geprüft wurde mit Playwright-, axe- und
+  Lighthouse-Läufen während der Entwicklung.
 
 ## Datenquelle und Lizenz
 
