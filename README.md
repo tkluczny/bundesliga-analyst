@@ -275,7 +275,6 @@ Konkrete Fälle, in denen Vorlagen nicht unverändert übernommen, sondern angep
 
 ## Persönlicher Rückblick
 
-<!-- max. 200 Wörter – bitte selbst lesen und in eigenen Worten anpassen -->
 
 In diesem Semester bin ich von einer statischen HTML-Seite (ESA 1) zu einer live geschalteten
 React-Anwendung mit TypeScript, externer API und KI-Funktion gekommen. Am meisten gelernt habe ich
