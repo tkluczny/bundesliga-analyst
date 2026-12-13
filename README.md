@@ -5,7 +5,7 @@ und mit einer **KI** einordnet: Tabelle, Spieltage und Teamstatistiken kommen li
 OpenLigaDB, eine LLM-API schreibt daraus Formanalysen und Duell-Vorschauen – ausschließlich auf
 Basis dieser echten Daten.
 
-**🔗 Live-Version: <LIVE_URL>**
+**🔗 Live-Version: <https://bundesliga-analyst.vercel.app>**
 
 Abschlussprojekt (ESA 2 + ESA 3) · Front-End Development (SED502) · Ferdinand Porsche FernFH
 
@@ -17,7 +17,17 @@ Abschlussprojekt (ESA 2 + ESA 3) · Front-End Development (SED502) · Ferdinand 
 
 ### Lighthouse (deployte Version)
 
+Gemessen am 13.12.2026 auf <https://bundesliga-analyst.vercel.app> (Startseite, Mobil):
+
+| Performance | Accessibility | Best Practices | SEO |
+|:---:|:---:|:---:|:---:|
+| **100** | **100** | 96 | **100** |
+
 ![Lighthouse-Ergebnis mit Performance- und Accessibility-Score](docs/screenshots/lighthouse.png)
+
+Der Abzug bei *Best Practices* stammt von Konsolenfehlern beim Laden einiger Vereinswappen:
+Wikimedia beantwortete die vielen Bildanfragen des Messservers zeitweise mit HTTP 429
+(„Too Many Requests“). Die App selbst erzeugt keine Konsolenfehler.
 
 ## Wofür und für wen?
 
@@ -80,6 +90,12 @@ Statistiken trotzdem; die KI-Bereiche zeigen dann einen verständlichen Hinweis.
 2. Unter *Settings → Environment Variables* `GEMINI_API_KEY` (und optional `GEMINI_MODEL`)
    eintragen – der Key liegt damit nur auf dem Server, nie im Repository oder im Browser.
 3. Jeder `git push` auf `main` löst automatisch ein neues Deployment aus.
+4. Nach einer Änderung an einer Umgebungsvariable muss einmal neu gebaut werden
+   (*Deployments → … → Redeploy*), sonst nutzt die Funktion noch den alten Wert.
+
+Der Build (`tsc -b && vite build`) läuft lokal und auf Vercel ohne Fehler und ohne Warnungen.
+Die beiden gelben Hinweise im Vercel-Build-Log (`npm warn Unknown env config "cache-dir"`)
+stammen aus der Build-Umgebung von Vercel selbst, nicht aus dem Projekt.
 
 `vercel.json` löst das **SPA-Routing-Problem**: Alle Adressen außer `/api/…` werden auf
 `index.html` umgeleitet, damit z. B. ein direkter Aufruf oder Neuladen von `/team/40` nicht mit
