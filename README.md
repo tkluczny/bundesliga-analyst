@@ -13,7 +13,7 @@ Abschlussprojekt (ESA 2 + ESA 3) · Front-End Development (SED502) · Ferdinand 
 
 | Desktop | Mobil |
 |---|---|
-| ![Teamseite mit KI-Formanalyse auf dem Desktop](docs/screenshots/desktop.png) | ![Tabelle auf dem Smartphone](docs/screenshots/mobil.png) |
+| ![Teamseite mit KI-Formanalyse auf dem Desktop](docs/screenshots/desktop.png) | ![Teamseite von Borussia Dortmund auf dem Smartphone](docs/screenshots/mobil.png) |
 
 ### Lighthouse (deployte Version)
 
